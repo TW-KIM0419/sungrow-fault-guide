@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14171C">
+<link rel="manifest" href="./manifest.json">
+<title>陽光電源 Sungrow 故障碼查詢與現場 LINE 回報系統</title>
+<style>
+  :root {
+    --primary: #F37021; --primary-dark: #D95B10; --primary-soft: #FFF7ED; --primary-border: #FDBA74;
+    --dark-bg: #14171C; --dark-surface: #1E232A; --dark-border: #2E3540;
+    --line-green: #06C755; --line-dark: #05A847;
+    --bg: #F5F6F8; --card: #FFFFFF; --text: #14171C; --muted: #5A6472; --border: #D5DCE4;
+    --danger: #DC2626; --danger-bg: #FEF2F2; --warn: #D97706; --warn-bg: #FFFBEB; --ok: #16A34A; --ok-bg: #F0FDF4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  body { padding-bottom: 78px; }
+  @media (min-width: 1060px) { body { padding-bottom: 24px; } }
+  .safety-banner { background: repeating-linear-gradient(45deg, #991B1B, #991B1B 12px, #B91C1C 12px, #B91C1C 24px); color: #fff; padding: 7px 12px; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.4; }
+  header { background: var(--dark-bg); color: #fff; padding: 10px 14px; border-bottom: 3px solid var(--primary); }
+  .header-inner { max-width: 1460px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }
+  .brand-logo-wrap { padding: 2px 12px 2px 0; border-right: 1px solid var(--dark-border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sungrow-tagline { font-size: 9px; font-weight: 600; color: #E2E8F0; letter-spacing: 0.35px; margin-top: 2px; white-space: nowrap; }
+  .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; color: #fff; }
+  .brand p { margin: 2px 0 0; font-size: 11px; color: #94A3B8; }
+  .sync-pill { font-size: 11px; color: #CBD5E1; background: var(--dark-surface); border: 1px solid var(--dark-border); padding: 4px 10px; border-radius: 999px; }
+  .workspace { max-width: 1460px; margin: 12px auto; padding: 0 12px; display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr); gap: 14px; align-items: start; }
+  @media (max-width: 1059px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+  .panel-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; box-shadow: 0 1px 3px rgba(20,23,28,0.05); min-width: 0; }
+  .sticky-side { position: sticky; top: 14px; }
+  @media (max-width: 1059px) { .sticky-side { position: static; } }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 9px; margin-bottom: 11px; border-bottom: 2px solid #E8EDF3; }
+  .panel-header h2 { margin: 0; font-size: 15.5px; font-weight: 800; }
+  .panel-tag { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); border: 1px solid var(--primary-border); }
+  .panel-tag.line-badge { background: #DCFCE7; color: #15803D; border-color: #86EFAC; }
+  .search-row { display: flex; gap: 7px; margin-bottom: 9px; }
+  .search-input { flex: 1; min-width: 0; padding: 9px 11px; font-size: 16px; border: 2px solid var(--border); border-radius: 8px; outline: none; }
+  .search-input:focus { border-color: var(--primary); }
+  .filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 9px; }
+  @media (min-width: 720px) { .filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .filter-select, .form-control { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; min-height: 40px; }
+  @media (max-width: 1059px) { .filter-select, .form-control, .search-input { font-size: 16px !important; } }
+  textarea.form-control { resize: vertical; min-height: 76px; }
+  .stats-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; color: #334155; padding-top: 8px; border-top: 1px solid #E8EDF3; margin-bottom: 10px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .chip { background: var(--primary-soft); border: 1px solid var(--primary-border); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: var(--primary-dark); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .fault-list { display: flex; flex-direction: column; gap: 10px; }
+  .fault-card { border: 1px solid var(--border); border-left: 5px solid #64748B; border-radius: 9px; padding: 12px 13px; background: #fff; }
+  .fault-card.risk-h { border-left-color: var(--danger); }
+  .fault-card.risk-m { border-left-color: var(--primary); }
+  .fault-card.risk-l { border-left-color: var(--ok); }
+  .f-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
+  .f-code-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .f-code { font-family: ui-monospace, monospace; font-weight: 800; font-size: 14px; background: var(--primary); color: #fff; padding: 3px 9px; border-radius: 6px; }
+  .f-title { font-weight: 700; font-size: 15px; }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; border: 1px solid transparent; }
+  .tag-cat { background: #F1F5F9; color: #334155; border-color: #CBD5E1; }
+  .tag-model { background: var(--primary-soft); color: var(--primary-dark); border-color: var(--primary-border); }
+  .tag-risk-h { background: var(--danger-bg); color: var(--danger); border-color: #FECACA; }
+  .tag-risk-m { background: var(--warn-bg); color: var(--warn); border-color: #FDE68A; }
+  .tag-risk-l { background: var(--ok-bg); color: var(--ok); border-color: #BBF7D0; }
+  .tag-ar-y { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+  .tag-ar-n { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+  .tag-ar-u { background: #F8FAFC; color: #64748B; border-color: #E2E8F0; }
+  .f-cause { font-size: 13.5px; color: #1E293B; margin: 6px 0; background: #F8FAFC; padding: 8px 10px; border-radius: 6px; }
+  .f-steps-label { font-size: 12.5px; font-weight: 700; color: #334155; margin: 7px 0 4px; }
+  .f-steps { margin: 0 0 9px; padding-left: 20px; font-size: 13.5px; }
+  .f-actions { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; border-top: 1px dashed #E2E8F0; padding-top: 8px; }
+  .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 7px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-line { background: var(--line-green); border-color: var(--line-green); color: #fff; }
+  .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 560px) { .form-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+  .form-group { margin-bottom: 9px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; }
+  .quick-check-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+  .qcheck-btn { background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; color: #334155; cursor: pointer; }
+  .qcheck-btn.checked { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+  .model-photo-tip { display: none; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; padding: 6px 10px; border-radius: 7px; font-size: 12px; margin-bottom: 8px; }
+  .line-preview-box { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 12.5px; color: #064E3B; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow-y: auto; margin-bottom: 6px; }
+  .line-char-warn { font-size: 11.5px; color: #64748B; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .line-btn-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mobile-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--dark-bg); border-top: 2px solid var(--primary); padding: 8px 12px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 8px; z-index: 50; }
+  @media (min-width: 1060px) { .mobile-bottom-bar { display: none; } }
+  .pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; }
+  .toast { position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); background: var(--dark-bg); border: 1px solid var(--primary); color: #fff; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; white-space: nowrap; }
+  @media (min-width: 1060px) { .toast { bottom: 22px; left: auto; right: 22px; transform: none; } }
+  .toast.show { opacity: 1; }
+
+  .search-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+  .search-input { width: 100%; padding-right: 34px !important; }
+  .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    border: none; background: #E2E8F0; color: #475569; width: 22px; height: 22px;
+    border-radius: 50%; font-size: 12px; cursor: pointer; display: none;
+    align-items: center; justify-content: center; padding: 0;
+  }
+  .search-clear.visible { display: flex; }
+  .recent-sites-row { display: none; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .recent-site-chip {
+    background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 999px;
+    padding: 2px 8px; font-size: 11px; color: #334155; cursor: pointer;
+  }
+  .recent-site-chip:hover { background: #E2E8F0; }
+  .devices-section {
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px;
+    padding: 9px 10px; margin-bottom: 10px;
+  }
+  .devices-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .devices-header strong { font-size: 12.5px; color: #1E293B; }
+  .device-box {
+    background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 8px;
+    padding: 9px 10px; margin-bottom: 8px; transition: border-color 0.15s;
+  }
+  .device-box.active-target { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(243,112,33,0.12); }
+  .device-box-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+  }
+  .device-badge { font-size: 11.5px; font-weight: 800; color: #0F172A; display: flex; align-items: center; gap: 6px; }
+  .set-target-pill {
+    background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1;
+    border-radius: 999px; padding: 1px 6px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+  }
+  .target-pill {
+    background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74;
+    border-radius: 999px; padding: 1px 6px; font-size: 10.5px; font-weight: 700;
+  }
+
+</style>
+</head>
+<body>
+<div class="safety-banner">
+  ⚠️ 安全提醒：變流器與儲能系統具備高壓直流電，非專業授權人員嚴禁自行拆機；涉及絕緣阻抗或接地異常時，斷電後需靜置 5 至 15 分鐘待電容放電完畢，未排除故障點前嚴禁強制復歸！
+</div>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo-wrap">
+        <svg width="118" height="20" viewBox="0 0 210 34" fill="none" xmlns="http://www.w3.org/2000/svg"><text x="0" y="26" fill="#F37021" font-family="Arial Black, sans-serif" font-weight="900" font-size="27" letter-spacing="1.8">SUNGROW</text></svg>
+        <span class="sungrow-tagline">Clean power for all</span>
+      </div>
+      <div>
+        <h1>陽光電源 故障碼查詢與現場 LINE 回報系統</h1>
+        <p>台港澳現場維運版 ｜ 故障原因排查與一鍵生成 LINE 報修單</p>
+      </div>
+    </div>
+    <span class="sync-pill" id="syncBadge">⚡ 秒開快取就緒</span>
+  </div>
+</header>
+
+<div class="workspace">
+  <section class="panel-card">
+    <div class="panel-header">
+      <h2>🔍 故障碼查詢與查修指引</h2>
+      <span class="panel-tag" id="faultCountBadge">客戶公開版</span>
+    </div>
+    <div class="search-row">
+      <div class="search-wrap">
+        <input type="text" id="qInput" class="search-input" placeholder="輸入故障碼（如 002、039、303、714）、型號或關鍵字..." oninput="onSearchInput()">
+        <button type="button" id="searchClearBtn" class="search-clear" title="清除搜尋" onclick="clearSearchInput()">✕</button>
+      </div>
+      <button type="button" class="btn" onclick="resetSearch()">重設</button>
+    </div>
+    <div class="filter-grid">
+      <select id="catSel" class="filter-select" onchange="onCategoryChange()">
+        <option value="all">全部設備系統</option>
+        <option value="pv">變流器（SG/SH/PV）</option>
+        <option value="bess">儲能系統（ST/SBH/SBR）</option>
+        <option value="comm">通訊與監控（電錶/BMS/Logger）</option>
+      </select>
+      <select id="modelSel" class="filter-select" onchange="resetPage()">
+        <option value="all">全部適用機型</option>
+        <option value="sg-string">組串型變流器（SG 系列）</option>
+        <option value="sh-hybrid">混合型變流器（SH 系列）</option>
+        <option value="st-bess">工商／大型儲能（ST / SBH / SBR）</option>
+        <option value="comm-acc">電錶／通訊與監控周邊</option>
+      </select>
+      <select id="arSel" class="filter-select" onchange="resetPage()">
+        <option value="all">全部復歸類型</option>
+        <option value="y">可自動復歸</option>
+        <option value="n">不可自動復歸</option>
+        <option value="u">視現場條件</option>
+      </select>
+      <select id="riskSel" class="filter-select" onchange="resetPage()">
+        <option value="all">全部風險等級</option>
+        <option value="h">高風險／工安紅線</option>
+        <option value="m">中風險／保護停機</option>
+        <option value="l">低風險／一般告警</option>
+      </select>
+    </div>
+    <div class="stats-row">
+      <strong id="statText">載入中...</strong>
+      <div class="chips">
+        <span class="chip" onclick="quickFind('002')">002 市電過壓</span>
+        <span class="chip" onclick="quickFind('010')">010 孤島斷電</span>
+        <span class="chip" onclick="quickFind('039')">039 絕緣阻抗低</span>
+        <span class="chip" onclick="quickFind('084')">084 CT反接</span>
+        <span class="chip" onclick="quickFind('303')">303 旁路異常</span>
+        <span class="chip" onclick="quickFind('516')">516 備載過載</span>
+        <span class="chip" onclick="quickFind('714')">714 BMS通訊</span>
+        <span class="chip" onclick="quickFind('739')">739 電芯欠壓</span>
+      </div>
+    </div>
+    <div id="faultList" class="fault-list"></div>
+    <div id="pager" class="pagination"></div>
+  </section>
+
+  <aside class="panel-card sticky-side" id="linePanel">
+    <div class="panel-header">
+      <h2>💬 現場回報生成器</h2>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <span class="panel-tag line-badge">案場客戶回報格式</span>
+        <button type="button" class="btn" style="min-height:30px; padding:3px 8px; font-size:11.5px;" onclick="clearLineDraft()">🗑️ 清空</button>
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>案場名稱 *</label>
+        <input type="text" id="lrSite" class="form-control" placeholder="例：高雄前鎮廠區屋頂" oninput="onDraftInput()">
+        <div id="recentSitesRow" class="recent-sites-row"></div>
+      </div>
+      <div class="form-group">
+        <label>現場回報人／電話</label>
+        <input type="text" id="lrContact" class="form-control" placeholder="例：陳先生 0912-345-678" oninput="onDraftInput()">
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>發生時間（快速選單）</label>
+        <select id="lrTimePreset" class="form-control" onchange="onTimePresetChange()">
+          <option value="now">剛剛／現在時間（自動帶入）</option>
+          <option value="今日上午（08:00–11:00）">今日上午（08:00–11:00）</option>
+          <option value="今日正午滿發（11:00–14:00）">今日正午滿發（11:00–14:00）</option>
+          <option value="今日下午（14:00–17:30）">今日下午（14:00–17:30）</option>
+          <option value="清晨／傍晚時段">清晨／傍晚時段</option>
+          <option value="昨日／夜間發生">昨日／夜間發生</option>
+          <option value="custom">自行輸入指定時間...</option>
+        </select>
+        <input type="text" id="lrTimeCustom" class="form-control" style="display:none; margin-top:6px;" placeholder="例：12/13 12:15" oninput="onDraftInput()">
+      </div>
+      <div class="form-group">
+        <label>現場天氣狀況（快速選單）</label>
+        <select id="lrWeather" class="form-control" onchange="onDraftInput()">
+          <option value="晴天滿發">☀️ 晴天滿發</option>
+          <option value="多雲／間歇日照">⛅ 多雲／間歇日照</option>
+          <option value="陰天">☁️ 陰天</option>
+          <option value="下雨／陣雨">🌧️ 下雨／陣雨</option>
+          <option value="雨後潮濕／清晨露水">💧 雨後潮濕／清晨露水</option>
+          <option value="雷雨過後">⛈️ 雷雨過後</option>
+          <option value="夜間／無日照">🌙 夜間／無日照</option>
+        </select>
+      </div>
+    </div>
+    <div class="devices-section">
+      <div class="devices-header">
+        <strong>🔌 異常設備清單（共 <span id="deviceCountLabel">1</span> 台，可一次多台回報）</strong>
+        <button type="button" class="btn btn-primary" style="min-height:30px; padding:3px 10px; font-size:12px;" onclick="addDevice()">➕ 新增設備</button>
+      </div>
+      <div id="deviceListContainer"></div>
+    </div>
+    <div id="modelPhotoTip" class="model-photo-tip"></div>
+    <div class="form-group">
+      <label>現場快速確認項（點選自動帶入下方備註）</label>
+      <div class="quick-check-wrap" id="quickChecks">
+        <button type="button" class="qcheck-btn" onclick="toggleQuickCheck(this, '已確認交流 NFB 無跳脫')">☐ 交流 NFB 無跳脫</button>
+        <button type="button" class="qcheck-btn" onclick="toggleQuickCheck(this, '已拍銘牌 S/N 照')">☐ 已拍銘牌 S/N</button>
+        <button type="button" class="qcheck-btn" onclick="toggleQuickCheck(this, '已拍螢幕故障畫面照')">☐ 已拍故障畫面</button>
+        <button type="button" class="qcheck-btn" onclick="toggleQuickCheck(this, '已嘗試重啟仍未恢復')">☐ 重啟仍未恢復</button>
+      </div>
+      <label>現場初步排查確認與補充說明</label>
+      <textarea id="lrNote" class="form-control" placeholder="點擊左側故障卡片「⚡ 帶入回報」，或手動填寫..." oninput="onDraftInput()"></textarea>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">📄 即時現場回報內容預覽：</div>
+    <div class="line-preview-box" id="linePreviewText"></div>
+    <div class="line-char-warn"><span id="lineCharCount">0 字元</span><span id="lineCharTip"></span></div>
+    <div class="line-btn-group">
+      <button type="button" class="btn btn-primary" onclick="copyLineReport()">📋 一鍵複製回報資訊</button>
+      <button type="button" class="btn btn-line" onclick="sendToLine()">📲 傳送至 LINE</button>
+    </div>
+  </aside>
+</div>
+
+<div class="mobile-bottom-bar">
+  <button type="button" class="btn btn-primary" onclick="scrollToLinePanel()">💬 查看 / 編輯現場回報</button>
+  <button type="button" class="btn btn-line" onclick="copyLineReport()">📋 複製回報資訊</button>
+</div>
+<div class="toast" id="toast">已複製</div>
+
+<script>
+// 若已部署 Google Apps Script，請將 /exec?mode=public 網址填入此處，客戶端將背景自動同步雲端最新版
+const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxAfpRyqrPrlfC3H10dAZaTwQ92iRR5Y1qoknaeMWspciRSn48jm_1Hg3u5xi7cHQrquQ/exec';
+const CACHE_DB_KEY = 'sungrow_public_cache_v8';
+const LINE_DRAFT_KEY = 'sungrow_line_draft_v8';
+
+// 內建純淨公開版初始資料（不含任何原廠內部欄位與代碼），確保首次打開 < 0.3 秒秒開
+const PUBLIC_FALLBACK = [{"code": "002", "cName": "市電過壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列（SG30CX-P2 / SG110CX / SG250HX 等）／SH 混合型系列", "ar": "y", "risk": "m", "synonyms": "過電壓 電壓過高 跳脫", "cause": "併網點交流電壓有效值超過設定一級過壓保護門檻值（常見於晴天正午太陽能滿發饋網、交流幹線壓升過高，或台電配電變壓器分接頭偏高）。", "cSteps": ["觀察是否多發生在「晴天正午發電量最高時」，且傍晚日照減弱後自動恢復併網（此為電壓保護機制，非設備損壞）。", "透過 iSolarCloud App 記錄跳脫當下的交流電壓數值與發生時間，提供給維運商或台電人員核對。"]}, {"code": "003", "cName": "市電暫態過壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "突波 瞬時過壓", "cause": "交流電壓瞬間峰值超過額定電壓允許上限（常見於鄰近大型馬達／重載設備啟停、電容器組投切、中性線接觸不良或雷擊突波干擾）。", "cSteps": ["此為瞬間電壓突波保護，通常數分鐘內市電穩定後會自動恢復併網。", "觀察案場附近是否有大型工廠機台啟停或雷雨天氣；若頻繁跳脫請通知維運商檢查突波保護器（SPD）。"]}, {"code": "004", "cName": "市電欠壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "低電壓 壓降", "cause": "市電交流電壓有效值低於安規設定的一級欠壓保護門檻值。", "cSteps": ["市電電壓恢復正常後變流器會自動重新併網。", "若在非停電時段頻繁出現，請記錄發生時段並通知維運人員檢查配電箱端子。"]}, {"code": "005", "cName": "市電二級欠壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "低電壓 嚴重壓降", "cause": "市電電壓低於較高層級之二級欠壓保護門檻值，常見於電網嚴重壓降、單相線路接觸不良或配電開關異常。", "cSteps": ["市電電壓恢復正常後變流器通常會自動重新併網。", "若頻繁出現，請勿自行反覆操作開關，通知維運商檢查配電線路與台電供電狀態。"]}, {"code": "006", "cName": "交流過電流", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "過流 電流過大", "cause": "變流器交流輸出電流超過保護門檻值，可能由電網電壓驟降導致電流瞬升、市電突波或內部電流取樣／控制異常引起。", "cSteps": ["通常為電網波動引起的瞬時電流保護，市電穩定後設備會自動嘗試重新併網。", "若在正常天氣下反覆停機，請記錄故障碼與時間並通知維運商檢修。"]}, {"code": "008", "cName": "市電過頻", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "頻率過高 60Hz", "cause": "交流電網頻率高於安規設定保護上限，多與電網頻率波動、微電網／發電機供電或併網安規設定不符有關。", "cSteps": ["電網頻率恢復正常後，變流器通常會自動重新併網。", "請通知維運人員優先確認設備「併網國家碼」是否正確設定為台灣 60Hz 規範（台灣優先設置「中華台北」，若無此選項則選擇「Other-60Hz」），或確認案場是否正使用發電機供電。"]}, {"code": "009", "cName": "市電欠頻", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "頻率過低 60Hz", "cause": "交流電網頻率低於安規設定保護下限，常見於電網頻率跌落、備用發電機重載或安規參數設定錯誤。", "cSteps": ["電網頻率回穩後變流器會自動恢復併網。", "請通知維運人員優先確認設備「併網國家碼」是否正確設定為台灣 60Hz 規範（台灣優先設置「中華台北」，若無此選項則選擇「Other-60Hz」）；若持續無法併網請記錄螢幕資訊並通知維運商檢查。"]}, {"code": "010", "cName": "市電斷電", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "l", "synonyms": "孤島 NFB跳脫 無市電 斷路器跳脫", "cause": "變流器偵測不到正常市電電壓或頻率（0V），常見於台電停電、交流無熔絲開關（NFB）過熱跳脫，或交流接線鬆脫。", "cSteps": ["先確認案場現場是否正在停電，或台電是否正在進行線路檢修。", "檢查變流器下方交流開關是否跳脫至 OFF 位置；若已跳脫請勿盲目重複送電，應通知維運人員檢查。", "市電恢復正常後，變流器通常會在數分鐘內自動重新併網。"]}, {"code": "012", "cName": "漏電流超標", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "h", "synonyms": "漏電 潮濕 下雨 寄生電容", "cause": "對地漏電流瞬間突變超過門檻值或持續超標（常見於陰雨潮濕環境太陽能陣列對地寄生電容增大，或直流線纜絕緣破損漏電）。", "cSteps": ["觀察是否僅在清晨霧氣重或下雨天出現（天氣放晴乾燥後通常會自動恢復）。", "【安全提醒】若在晴朗乾燥天氣反覆出現，代表太陽能迴路可能有線纜破損或接頭進水，請勿自行拆機或拔插直流接頭，立即聯絡維運商進行絕緣檢測。"]}, {"code": "014", "cName": "10 分鐘市電平均過壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列（SG30CX-P2 / SG110CX / SG250HX 等）／SH 系列", "ar": "y", "risk": "m", "synonyms": "平均過壓 壓升", "cause": "過去 10 分鐘內市電電壓移動平均值高於設定保護門檻值（常見於併網線路阻抗偏高、正午饋網壓升或變壓器抽頭偏高）。", "cSteps": ["此為 10 分鐘平均電壓偏高的保護機制，當市電電壓回落至正常範圍後，變流器會自動恢復併網。", "若白天反覆跳脫影響發電，請將 App 電壓紀錄提供給維運商與台電排查。"]}, {"code": "015", "cName": "市電二級過壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "過電壓 快速解列", "cause": "市電電壓高於設定的二級過壓保護門檻值（屬於較高電壓等級的快速解列保護）。", "cSteps": ["市電電壓恢復至正常範圍後，變流器通常會自動重新併網。", "若反覆跳脫，請記錄發生時間與螢幕數值，聯絡維運商或陽光電源客服中心。"]}, {"code": "016", "cName": "直流母線過壓", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "h", "synonyms": "Voc過高 串聯過多 母線過壓", "cause": "內部直流匯流排（DC Bus）電壓超過安全保護上限，可能由組串串聯片數過多導致冷天高開路電壓、市電突變甩載或內部取樣異常引起。", "cSteps": ["【安全提醒】涉及高壓直流保護，請勿自行拔插直流接頭或反覆重啟，請通知維運工程師核對太陽能組串電壓與設備狀態。"]}, {"code": "017", "cName": "市電電壓不平衡", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "三相 SG 系列（SG30CX-P2 / SG110CX / SG250HX）／三相 SH 系列", "ar": "y", "risk": "m", "synonyms": "三相不平衡 壓差", "cause": "三相交流電壓不平衡度超過保護設定，常見於廠區單相負載分配不均、台電饋線壓差偏大或交流端子接觸不良。", "cSteps": ["此為三相電壓差異過大的保護機制，市電恢復平衡後通常會自動重新併網。", "若反覆跳脫，請記錄發生時段並通知維運人員檢查配電盤與三相負載。"]}, {"code": "036", "cName": "散熱器過溫", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "m", "synonyms": "過溫 降載 發熱 太燙", "cause": "散熱器溫度超過允許上限，常見於環境溫度過高、無遮陽直射、安裝間距不足、散熱鰭片積塵或風扇異常。", "cSteps": ["檢查變流器周圍與後方散熱片是否有雜物堆積或通風受阻，切勿覆蓋遮擋物。", "待環境溫度降低、機體冷卻後通常會自動恢復運轉；若頻繁降載或停機請通知維運商清潔保養。"]}, {"code": "038", "cName": "併網繼電器異常", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "n", "risk": "h", "synonyms": "繼電器 黏連 永久故障", "cause": "變流器內部併網側繼電器狀態回饋異常或接點黏連；於 SH 混合型機型上亦可能由備用（Backup）與市電（AC）迴路誤接／N-PE 共用導致繼電器自檢失敗。", "cSteps": ["【安全提醒】此為設備內部併網保護開關異常，請勿自行拆機或反覆重啟，立即記錄故障碼與設備序號（S/N）通知維運商處理。"]}, {"code": "039", "cName": "系統絕緣阻抗低", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "y", "risk": "h", "synonyms": "ISO 絕緣 漏電 進水 接地", "cause": "太陽能模組陣列正極或負極對地（PE）絕緣電阻低於安全保護門檻值（高壓直流漏電工安紅線）。", "cSteps": ["查看是否發生在剛下完雨或清晨露水重時（水氣散去後部分情況會自動恢復）。", "【安全提醒】絕緣阻抗過低涉及直流漏電風險，請勿自行拔插直流接頭或強行重啟，請聯絡專業維運人員攜帶高阻計到場排查。"]}, {"code": "059", "cName": "內部控制通訊異常", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列／SH 系列變流器", "ar": "u", "risk": "m", "synonyms": "DSP 59 控制板 通訊中斷", "cause": "主 DSP 與輔助 DSP 上電後未在規定時間內完成通訊同步或連續中斷，可能由電容殘餘電荷干擾重啟、韌體異常或控制板件故障引起。", "cSteps": ["此為變流器內部控制晶片通訊異常，請勿在短時間內頻繁反覆開關電源，請記錄故障碼並聯絡維運人員協助完整斷電重啟與韌體檢查。"]}, {"code": "070", "cName": "風扇告警", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列（SG30CX-P2 / SG110CX / SG250HX 等）／配備外置風扇之 SH 機型", "ar": "y", "risk": "l", "synonyms": "風扇卡住 不轉", "cause": "變流器內部或外部散熱風扇轉速異常、堵轉或測速回饋信號中斷。", "cSteps": ["目視檢查變流器底部或側邊的散熱風扇出風口是否有落葉、塑膠袋或異物遮擋。", "切勿在未斷電的情況下將手指或工具伸入風扇護網內，若有異物或風扇停轉請通知維運人員清理或更換風扇。"]}, {"code": "084", "cName": "電錶/CT反接告警", "cat": "comm", "modelGroups": ["sg-string", "sh-hybrid", "comm-acc"], "models": "搭配 DTSU666 / DTSD1352 電錶與 CT 之 SG / SH 系列", "ar": "n", "risk": "l", "synonyms": "CT裝反 比流器 方向錯誤 逆流", "cause": "電錶偵測到的饋網功率與變流器輸出邏輯不符，常見原因為 CT 比流器方向裝反、夾錯相線／位置、三相電壓電流相序錯位，或多台併聯時未正確設定「既有系統（Existing System）」參數。", "cSteps": ["此為電錶偵測方向或相序異常的提示告警，常見於新裝或配電盤檢修後，不會直接損壞變流器。", "請通知安裝或維運人員檢查配電箱內電錶與 CT 的方向及相序接線。"]}, {"code": "088", "cName": "電弧故障", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "具備 AFCI 電弧保護之 SG / SH 系列變流器", "ar": "n", "risk": "h", "synonyms": "拉弧 燒毀 火災 AFCI MC4", "cause": "電弧檢測模組偵測到直流側迴路出現高頻電弧特徵（可能為 MC4 連接器接觸不良、保險絲座鬆動或線纜破損拉弧，具火災風險）。", "cSteps": ["【安全警告】直流電弧有起火風險！若現場聞到燒焦味、聽到異常聲響或看到冒煙，請立即遠離設備並切斷總電源、撥打 119。", "若無明顯煙火，請勿自行手動清除或強行重啟，必須由專業工程師到場排查直流接點後方可復歸。"]}, {"code": "106", "cName": "地線故障", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "n", "risk": "h", "synonyms": "接地不良 PE N-PE 漏電", "cause": "變流器偵測到保護接地線（PE）未連接、接地阻抗過高，或中性線（N）對地電壓異常。", "cSteps": ["【安全提醒】接地異常可能導致設備外殼帶電風險，請勿觸碰變流器金屬外殼，立即通知維運工程師檢查接地線。"]}, {"code": "208", "cName": "直流極性反接", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "SG 系列組串型變流器／SH 系列混合型變流器", "ar": "n", "risk": "h", "synonyms": "正負極接反 PV反接", "cause": "某一路或多路太陽能組串之直流正負極（PV+ / PV-）接反，常見於新案場試運轉或屋頂線纜重接後；部分機型亦可能與設備識別型號設定不符有關。", "cSteps": ["【安全提醒】太陽能線路具高壓直流電，嚴禁在白天有日照時自行拔插直流接頭，請立即通知施工或維運工程師修正接線極性。"]}, {"code": "302", "cName": "PV 絕緣阻抗低", "cat": "pv", "modelGroups": ["sh-hybrid"], "models": "SH 混合型變流器系列（SH5.0RS / SH10RT / SH15T 等）", "ar": "y", "risk": "h", "synonyms": "ISO 絕緣 漏電 混合型", "cause": "混合型變流器偵測到 PV 太陽能組串對地絕緣阻抗低於保護門檻值（常見於接頭進水、電池斷路器受潮或潮濕環境）。", "cSteps": ["觀察是否發生在雨天或清晨露水重時（部分環境水氣散去後會自動恢復）。", "【安全提醒】涉及高壓直流漏電風險，請勿自行拔插直流接頭或強制復歸，立即聯絡維運商攜帶高阻計排查。"]}, {"code": "303", "cName": "旁路繼電器異常", "cat": "pv", "modelGroups": ["sh-hybrid"], "models": "SH 混合型變流器系列（SH5.0RS / SH10RT / SH15T 等）", "ar": "n", "risk": "h", "synonyms": "Backup 切換開關 混接 繼電器", "cause": "混合型變流器內部併網／備用負載（Backup）旁路繼電器自檢失敗，極常見於「Backup 備用負載與市電 Grid 迴路未完全隔離（切換開關接錯、共用負載或 AC/Backup 埠插反）」或內部繼電器黏連。", "cSteps": ["【安全提醒】此為混合型變流器內部切換保護異常（常見於配電切換開關迴路混接），請勿自行拆機，請記錄故障碼與序號（S/N）並通知維運商檢查備用負載迴路。"]}, {"code": "500", "cName": "突波保護器／保險絲告警", "cat": "pv", "modelGroups": ["sg-string", "sh-hybrid"], "models": "配備 SPD／保險絲狀態偵測之 SG / SH 系列變流器", "ar": "u", "risk": "m", "synonyms": "防雷 突波 保險絲 雷擊", "cause": "交直流突波保護器（SPD）因雷擊突波動作失效、內部保險絲熔斷，或混合型機型電池直流線纜鬆脫觸發檢測告警（可能導致電池無法充放電）。", "cSteps": ["多發生在雷雨天氣過後，代表設備的防雷突波保護元件可能已啟動保護。", "請勿自行打開設備蓋板，通知維運工程師到場檢查突波保護器（SPD）與保險絲。"]}, {"code": "514", "cName": "電錶通訊異常告警", "cat": "comm", "modelGroups": ["sg-string", "sh-hybrid", "comm-acc"], "models": "搭配智慧電錶之 SG / SH 系列／Logger1000 / Logger3000 / COM100E", "ar": "y", "risk": "l", "synonyms": "RS485 電錶斷線 逆流", "cause": "變流器／通訊採集器無法讀取智慧電錶 RS485 數據（常見於 RS485 A2/B2 接反、未壓接歐式針型端子鬆脫、通訊線斷線，或未裝電錶卻誤啟用防逆流／電錶檢測）。", "cSteps": ["電錶通訊異常會影響防逆流或負載監控數據顯示，請通知維運人員檢查電錶電源與通訊線。"]}, {"code": "516", "cName": "備用輸出過載", "cat": "pv", "modelGroups": ["sh-hybrid"], "models": "SH 混合型變流器系列（SH5.0RS / SH10RT / SH15T 等）", "ar": "y", "risk": "m", "synonyms": "Backup過載 離網跳脫 冷氣 抽水馬達", "cause": "連接於 Backup（備用電源）迴路的負載總功率超過變流器額定備用輸出能力，或大型感性負載（冷氣壓縮機、抽水馬達、電熱水器）同時啟動產生過高湧浪電流。", "cSteps": ["請先檢查停電備用迴路上是否同時開啟了冷氣、電鍋、吹風機或抽水馬達等高耗電電器。", "請先關閉部分非必要高耗電電器減少負載，觀察數分鐘後設備是否恢復供電；若反覆跳脫請通知維運人員調整備用迴路配置。"]}, {"code": "518", "cName": "通訊異常／接線核對", "cat": "comm", "modelGroups": ["sg-string", "sh-hybrid", "comm-acc"], "models": "SG 系列＋Logger1000 / COM100E／SH 混合型系列", "ar": "y", "risk": "l", "synonyms": "Logger 離線 RS485 埠位接反", "cause": "【SG 組串＋採集器】Logger / COM100E 與變流器間 RS485 手拉手串接通訊中斷或站號重複；【SH 混合型】部分混合型機型報 518 為 Backup 埠與 AC 市電埠接反或全機韌體未更新。", "cSteps": ["請通知維運人員檢查通訊採集器（Logger）連線狀態；若為混合型儲能系統，請維運人員確認交直流埠位接線與設備韌體版本。"]}, {"code": "703", "cName": "電池電壓異常保護", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "SH 混合型＋SBR/SBH 電池（平均欠壓）／ST255CS 工商儲能（電池過壓）", "ar": "y", "risk": "h", "synonyms": "電池欠壓 電池過壓 SOC 703", "cause": "【SH 混合型＋SBR/SBH】電池平均電壓低於保護下限（常見於長期未補電、極性接反、電池斷路器跳脫或重複發生時之內部直流保險絲異常）；【ST255CS 工商儲能】電池總壓或單體電芯電壓超過充電保護上限。", "cSteps": ["【安全提醒】儲能電池已啟動電壓保護並暫停充放電，請勿自行操作高壓斷路器或修改參數，請立即通知儲能維運團隊檢查電池狀態。"]}, {"code": "704", "cName": "電池欠壓保護", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "ST255CS / ST510CS 工商儲能系統／SH 混合型＋SBR/SBH 電池", "ar": "u", "risk": "m", "synonyms": "電量過低 過放", "cause": "BMS 偵測到電池總電壓或單體電芯電壓低於放電截止保護門檻，常見於長期低 SOC 靜置自放電、備用負載過度放電或電池組不均衡。", "cSteps": ["電池電量已達保護下限並停止放電，請確認現場市電供應正常以便系統自動補電；若無法恢復充電請通知儲能維運人員。"]}, {"code": "707", "cName": "電池過溫保護", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "ST255CS / ST510CS 工商儲能系統／SBR / SBH 電池系統", "ar": "y", "risk": "h", "synonyms": "電池過溫 空調異常 液冷 發熱", "cause": "BMS 偵測到電芯或電池模組內部溫度超過安全保護上限（常見於儲能櫃空調／液冷機組異常、風道堵塞或高倍率連續充放電）。", "cSteps": ["【安全警告】儲能電池溫度過高已啟動保護停機。請保持儲能櫃門關閉並確認周圍通風無遮擋；若聞到焦味或看到冒煙請立即遠離並撥打 119，無煙火則通知儲能維運人員檢查空調與電池。"]}, {"code": "711", "cName": "電池過壓／過電流保護", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "SH 混合型＋SBR/SBH 電池（瞬時過壓）／ST255CS 工商儲能（充放電過流）", "ar": "y", "risk": "m", "synonyms": "電池過壓 過流 C-rate", "cause": "【SH 混合型＋SBR/SBH】電池端瞬時過壓（常見於電池模組數量與機型規格不匹配、電源線鬆脫或參數設定異常）；【ST255CS 工商儲能】電池充放電電流超過 BMS 允許上限（EMS 調度突變或感性負載衝擊）。", "cSteps": ["儲能系統偵測到電池電壓或電流異常並自動啟動保護暫停充放電，請通知儲能維運或 EMS 系統商檢查電池設定與排程。"]}, {"code": "714", "cName": "BMS 通訊異常", "cat": "comm", "modelGroups": ["sh-hybrid", "st-bess", "comm-acc"], "models": "SH 混合型變流器＋SBR/SBH 電池／ST255CS / ST510CS 工商儲能系統", "ar": "y", "risk": "l", "synonyms": "電池通訊 CAN RS485 T568B", "cause": "儲能變流器／PCS 與電池管理系統（BMS）之間的 CAN／RS485 通訊中斷（常見於 CAN H / CAN L 接反、網線壓接 T568A/B 不一致、電池休眠或模組數不符）。", "cSteps": ["檢查儲能電池櫃的電源開關是否處於開啟（ON）狀態，或電池電量是否過低進入休眠保護。", "切勿自行拔插電池通訊線，請記錄電池櫃面板燈號狀態並通知維運商檢查通訊連線。"]}, {"code": "732", "cName": "電芯過壓保護", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "SBR / SBH 電池系統＋SH 混合型／ST255CS 工商儲能", "ar": "y", "risk": "h", "synonyms": "單體過壓 電芯 3.62V 3.8V 滿充", "cause": "BMS 偵測到單顆電芯電壓超過安全上限（例如 > 3.62V 二級告警、> 3.8V 三級鎖定跳脫），常見於長期未完成均衡充電、電芯壓差大或充電截止參數異常。", "cSteps": ["【安全提醒】儲能電池電芯已達充電保護上限並暫停充電，請勿自行操作開關復歸，通知儲能維運人員檢查電池均衡狀態。"]}, {"code": "739", "cName": "電芯欠壓保護", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "SBR / SBH 電池系統＋SH 混合型／ST255CS 工商儲能", "ar": "u", "risk": "h", "synonyms": "電芯欠壓 2.5V 2.0V 強制充電 休眠", "cause": "至少一顆電芯電壓低於安全下限（< 2.5V 二級保護、< 2.0V 三級嚴重過放），BMS 主動斷開內部接觸器防止電芯永久損壞。", "cSteps": ["電池電量過低已啟動深度保護切斷輸出。請勿反覆強開電池開關，通知儲能維運團隊協助進行強制補電或檢修。"]}, {"code": "741", "cName": "電池預充迴路異常", "cat": "bess", "modelGroups": ["sh-hybrid", "st-bess"], "models": "SBR / SBH 高壓電池開關盒（Switch Box）／工商儲能預充迴路", "ar": "n", "risk": "h", "synonyms": "預充失敗 Switch Box 開關盒", "cause": "電池開關盒對變流器直流母線進行預充電時連續三次失敗，可能為開關盒內部預充電阻／繼電器損壞、外部電池線短路／反接或韌體異常。", "cSteps": ["【安全提醒】電池高壓開關啟動保護異常，請勿自行拆線或反覆重啟，請記錄故障碼與電池序號通知維運商檢修。"]}, {"code": "744", "cName": "電池模組內部通訊異常", "cat": "comm", "modelGroups": ["sh-hybrid", "st-bess"], "models": "SBR / SBH 堆疊式電池系統／工商儲能電池模組", "ar": "u", "risk": "m", "synonyms": "模組通訊 針腳 堆疊 745 746", "cause": "電池堆疊模組之間的級聯（Daisy Chain）通訊中斷，常見於模組堆疊未對齊有間隙、底部信號針腳彎曲／縮針，或單顆電池模組內部通訊異常。", "cSteps": ["此為電池模組之間的內部連線異常，系統已暫停充放電保護電池。請勿自行搬動或拆解電池模組，通知儲能維運團隊到場檢修。"]}, {"code": "836", "cName": "電池內部通訊故障", "cat": "comm", "modelGroups": ["st-bess", "sh-hybrid"], "models": "ST255CS / ST510CS 工商儲能系統／SBR / SBH 電池系統", "ar": "u", "risk": "l", "synonyms": "CAN ID 撥碼衝突 並聯通訊", "cause": "多組電池模組或電池簇並聯時，內部 CAN 通訊位址分配重複、撥碼位址衝突或主從機級聯識別異常。", "cSteps": ["此為儲能電池內部通訊位址衝突，系統為保護電池已暫停充放電。請聯絡儲能維運工程師到場重啟並核對電池模組編號設定。"]}, {"code": "914", "cName": "儲能消防／急停觸發", "cat": "bess", "modelGroups": ["st-bess"], "models": "ST255CS / ST510CS / PowerStack+ / PowerTitan 工商與大型儲能系統", "ar": "n", "risk": "h", "synonyms": "消防 急停 E-Stop 煙霧", "cause": "儲能櫃外部緊急停止按鈕（E-Stop）被按下、消防主機偵測煙霧／可燃氣體／高溫觸發乾接點聯動，或消防迴路斷線異常。", "cSteps": ["【最高安全警告】儲能櫃已觸發消防或緊急停止保護！請人員立即遠離儲能櫃並保持櫃門緊閉，切勿擅自開門或重啟；若看到冒煙或聞到異味請立即撤離並撥打 119，確認無煙火後通知儲能維運團隊到場處理。"]}, {"code": "937", "cName": "電芯壓差過大告警", "cat": "bess", "modelGroups": ["st-bess", "sh-hybrid"], "models": "SBR / SBH 電池系統／ST255CS 工商儲能系統", "ar": "y", "risk": "l", "synonyms": "壓差 不均衡 500mV", "cause": "同一電池模組內最高與最低單體電芯電壓差超過門檻值（例如 ΔV > 500 mV），常見於電池長期處於部分充電（SOC 未滿充）導致未能均衡，或電芯老化。", "cSteps": ["此為電池電芯電量不均衡的提醒告警，通常可透過維運人員安排完整充放電均衡與韌體更新改善，請通知儲能維運團隊協助追蹤。"]}, {"code": "1716", "cName": "MPPT1 絕緣阻抗低", "cat": "pv", "modelGroups": ["sg-string"], "models": "支援支路絕緣定位之 SG 系列組串型變流器（SG110CX / SG250HX 等）", "ar": "y", "risk": "h", "synonyms": "支路絕緣 MPPT1 百分比定位", "cause": "MPPT1 對應之太陽能模組組串對地絕緣阻抗低於安全保護門檻值（系統支援短路位置百分比定位）。", "cSteps": ["此為 MPPT1 太陽能迴路絕緣阻抗過低保護，常見於線纜破損或接頭進水。", "⚠️ 安全提醒：請勿自行拔插直流接頭或強制重啟，請聯絡維運商攜帶高阻計依系統提示百分比位置進行精準排查。"]}];
+
+let FAULTS = [];
+let page = 1;
+const PAGE_SIZE = 8;
+let searchTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function copyTextFallback(text, successMsg) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => legacyCopy(text, successMsg));
+  } else {
+    legacyCopy(text, successMsg);
+  }
+}
+
+function legacyCopy(text, successMsg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast(successMsg); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function hydrateDB(items) {
+  FAULTS = (items || []).map(item => ({
+    ...item,
+    _search: [item.code, item.cName, item.models || '', item.synonyms || '', item.cause || ''].join(' ').toLowerCase()
+  })).sort((a, b) => (parseInt(a.code, 10) || 99999) - (parseInt(b.code, 10) || 99999));
+  document.getElementById('faultCountBadge').textContent = `客戶公開版（${FAULTS.length} 筆）`;
+  renderFaults();
+}
+
+function initFastLoad() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_DB_KEY) || 'null');
+    if (cached && Array.isArray(cached.items) && cached.items.length) {
+      hydrateDB(cached.items);
+    } else {
+      hydrateDB(PUBLIC_FALLBACK);
+    }
+  } catch (e) {
+    hydrateDB(PUBLIC_FALLBACK);
+  }
+  backgroundSync();
+}
+
+async function backgroundSync() {
+  const url = CLOUD_SYNC_URL || './faults_public.json';
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 5000);
+    const resp = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data && Array.isArray(data.items) && data.items.length) {
+      try { localStorage.setItem(CACHE_DB_KEY, JSON.stringify({ items: data.items })); } catch (e) {}
+      hydrateDB(data.items);
+      document.getElementById('syncBadge').textContent = CLOUD_SYNC_URL ? '☁️ 雲端已同步' : '⚡ 離線快取就緒';
+    }
+  } catch (e) {
+    document.getElementById('syncBadge').textContent = '📴 離線快取模式';
+  }
+}
+
+function onSearchInput() {
+  const btn = document.getElementById("searchClearBtn");
+  if (btn) btn.classList.toggle("visible", document.getElementById("qInput").value.length > 0); clearTimeout(searchTimer); searchTimer = setTimeout(() => { page = 1; renderFaults(); }, 180); }
+function quickFind(code) { document.getElementById('qInput').value = code; page = 1; renderFaults(); }
+function resetPage() { page = 1; renderFaults(); }
+function onCategoryChange() {
+  const cat = document.getElementById('catSel').value;
+  const m = document.getElementById('modelSel').value;
+  if (cat === 'bess' && (m === 'sg-string' || m === 'sh-hybrid')) document.getElementById('modelSel').value = 'all';
+  if (cat === 'pv' && m === 'st-bess') document.getElementById('modelSel').value = 'all';
+  page = 1; renderFaults();
+}
+function resetSearch() {
+  document.getElementById('qInput').value = '';
+  document.getElementById('catSel').value = 'all';
+  document.getElementById('modelSel').value = 'all';
+  document.getElementById('arSel').value = 'all';
+  document.getElementById('riskSel').value = 'all';
+  page = 1; renderFaults();
+}
+
+function filteredFaults() {
+  const kw = (document.getElementById('qInput').value || '').trim().toLowerCase();
+  const cat = document.getElementById('catSel').value;
+  const modelGrp = document.getElementById('modelSel').value;
+  const ar = document.getElementById('arSel').value;
+  const risk = document.getElementById('riskSel').value;
+  return FAULTS.filter(f => {
+    const groups = Array.isArray(f.modelGroups) ? f.modelGroups : [];
+    if (cat !== 'all') {
+      if (cat === 'bess' && f.cat !== 'bess' && !groups.includes('st-bess')) return false;
+      else if (cat === 'comm' && f.cat !== 'comm' && !groups.includes('comm-acc')) return false;
+      else if (cat === 'pv' && f.cat !== 'pv') return false;
+    }
+    if (modelGrp !== 'all' && !groups.includes(modelGrp)) return false;
+    if (ar !== 'all' && f.ar !== ar) return false;
+    if (risk !== 'all' && f.risk !== risk) return false;
+    if (!kw) return true;
+    const normKw = kw.replace(/^0+/, '') || '0';
+    const normCode = f.code.toLowerCase().replace(/^0+/, '') || '0';
+    return normCode === normKw || f._search.includes(kw);
+  });
+}
+
+function renderFaults() {
+  const list = filteredFaults();
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (page > totalPages) page = totalPages;
+  const slice = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  document.getElementById('statText').textContent = `符合條件：${list.length} 筆（第 ${page} / ${totalPages} 頁）`;
+
+  const catMap = { pv: '變流器', bess: '儲能系統', comm: '通訊監控' };
+  const riskMap = { h: ['高風險／紅線', 'tag-risk-h'], m: ['中風險／停機', 'tag-risk-m'], l: ['低風險／告警', 'tag-risk-l'] };
+  const arMap = { y: ['可自動復歸', 'tag-ar-y'], n: ['不可自動復歸', 'tag-ar-n'], u: ['視現場條件', 'tag-ar-u'] };
+
+  const container = document.getElementById('faultList');
+  if (!slice.length) {
+    container.innerHTML = '<div style="text-align:center;padding:24px;color:#5A6472;">查無符合條件的故障碼。<br><button type="button" class="btn" style="margin-top:10px;" onclick="resetSearch()">🔄 清除所有篩選條件</button></div>';
+    document.getElementById('pager').innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = slice.map(f => {
+    const [rTxt, rCls] = riskMap[f.risk] || ['中風險', 'tag-risk-m'];
+    const [aTxt, aCls] = arMap[f.ar] || ['視現場條件', 'tag-ar-u'];
+    return `
+      <div class="fault-card risk-${f.risk || 'm'}">
+        <div class="f-top">
+          <div class="f-code-row"><span class="f-code">代碼 ${f.code}</span><span class="f-title">${f.cName}</span></div>
+          <div class="tags">
+            <span class="tag tag-cat">${catMap[f.cat] || '變流器'}</span>
+            ${f.models ? `<span class="tag tag-model">🔌 ${f.models}</span>` : ''}
+            <span class="tag ${rCls}">${rTxt}</span>
+            <span class="tag ${aCls}">${aTxt}</span>
+          </div>
+        </div>
+        <div class="f-cause"><b>原因說明：</b>${f.cause}</div>
+        <div class="f-steps-label">📋 現場初步排查與處置指引：</div>
+        <ol class="f-steps">${(f.cSteps || []).map(s => `<li>${s}</li>`).join('')}</ol>
+        <div class="f-actions">
+          <button type="button" class="btn" onclick="copyFaultGuide('${f.code}')">📋 複製指引</button>
+          <button type="button" class="btn btn-primary" onclick="fillFaultToLine('${f.code}')">⚡ 帶入回報</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('pager').innerHTML = `
+    <button type="button" class="btn" ${page <= 1 ? 'disabled' : ''} onclick="goPage(${page - 1})">⬅️ 上一頁</button>
+    <span style="font-size:12.5px;color:#475569;">第 ${page} / ${totalPages} 頁</span>
+    <button type="button" class="btn" ${page >= totalPages ? 'disabled' : ''} onclick="goPage(${page + 1})">下一頁 ➡️</button>`;
+}
+
+function goPage(p) { page = p; renderFaults(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+const RECENT_SITES_KEY = 'sungrow_recent_sites_v8';
+const MODEL_OPTIONS = [
+  'SG30CX-P2（30kW 組串變流器）',
+  'SG50CX-P2（50kW 組串變流器）',
+  'SG110CX（110kW 組串變流器）',
+  'SG125CX-P2（125kW 組串變流器）',
+  'SG150CX（150kW 組串變流器）',
+  'SG250HX / SG320HX / SG350HX（大型組串變流器）',
+  'SH5.0RS / SH10RT / SH15T（混合型變流器）',
+  'ST255CS（工商儲能櫃）',
+  'ST510CS（工商儲能櫃）',
+  '其他機型'
+];
+let devices = [{ model: MODEL_OPTIONS[0], modelCustom: '', sn: '', fault: '' }];
+let activeDeviceIdx = 0;
+
+function clearSearchInput() {
+  document.getElementById('qInput').value = '';
+  const btn = document.getElementById('searchClearBtn');
+  if (btn) btn.classList.remove('visible');
+  resetPage();
+}
+function escapeAttr(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function renderDevices() {
+  document.getElementById('deviceCountLabel').textContent = devices.length;
+  const container = document.getElementById('deviceListContainer');
+  container.innerHTML = devices.map((dev, idx) => {
+    const isActive = idx === activeDeviceIdx;
+    const optsHtml = MODEL_OPTIONS.map(opt => `<option value="${opt}" ${dev.model === opt ? 'selected' : ''}>${opt}</option>`).join('');
+    const removeBtn = devices.length > 1
+      ? `<button type="button" class="btn" style="min-height:26px; padding:2px 7px; font-size:11px; color:#DC2626;" onclick="event.stopPropagation(); removeDevice(${idx})">🗑️ 移除</button>`
+      : '';
+    return `
+      <div class="device-box ${isActive ? 'active-target' : ''}" onclick="setActiveDevice(${idx})">
+        <div class="device-box-top">
+          <span class="device-badge">設備 #${idx + 1} ${isActive ? '<span class="target-pill">帶入目標</span>' : '<span class="set-target-pill">設為帶入目標</span>'}</span>
+          ${removeBtn}
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group" style="margin-bottom:6px;">
+            <label>設備型號</label>
+            <select class="form-control" onchange="updateDeviceField(${idx}, 'model', this.value)">${optsHtml}</select>
+            <input type="text" class="form-control" style="display:${dev.model === '其他機型' ? 'block' : 'none'}; margin-top:5px;" placeholder="請輸入具體型號" value="${escapeAttr(dev.modelCustom)}" oninput="updateDeviceField(${idx}, 'modelCustom', this.value)">
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label>設備序號（S/N）</label>
+            <input type="text" class="form-control" placeholder="例：A250612XXXX" value="${escapeAttr(dev.sn)}" oninput="updateDeviceField(${idx}, 'sn', this.value)">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <label style="margin-bottom:0;">故障代碼與名稱（支援多代碼）</label>
+            ${dev.fault.trim() ? `<button type="button" style="border:none; background:none; color:#64748B; font-size:11px; cursor:pointer; padding:0;" onclick="event.stopPropagation(); updateDeviceField(${idx}, 'fault', ''); renderDevices();">清除代碼</button>` : ''}
+          </div>
+          <input type="text" class="form-control" placeholder="例：039 - 系統絕緣阻抗低（可連續點左側⚡累加）" value="${escapeAttr(dev.fault)}" oninput="updateDeviceField(${idx}, 'fault', this.value)">
+        </div>
+      </div>`;
+  }).join('');
+  updateModelPhotoTip();
+}
+function setActiveDevice(idx) {
+  if (activeDeviceIdx === idx) return;
+  activeDeviceIdx = idx;
+  renderDevices();
+}
+function addDevice() {
+  const prev = devices[devices.length - 1] || { model: MODEL_OPTIONS[0], modelCustom: '' };
+  devices.push({ model: prev.model, modelCustom: prev.modelCustom, sn: '', fault: '' });
+  activeDeviceIdx = devices.length - 1;
+  renderDevices();
+  onDraftInput();
+  showToast(`已新增設備 #${devices.length}`);
+}
+function removeDevice(idx) {
+  if (devices.length <= 1) return;
+  devices.splice(idx, 1);
+  if (activeDeviceIdx >= devices.length) activeDeviceIdx = devices.length - 1;
+  renderDevices();
+  onDraftInput();
+}
+function updateDeviceField(idx, field, val) {
+  if (!devices[idx]) return;
+  devices[idx][field] = val;
+  if (field === 'model') renderDevices();
+  onDraftInput();
+}
+function fillFaultToLine(code) {
+  const f = FAULTS.find(x => x.code === code);
+  if (!f) return;
+  const name = f.cName;
+  const faultText = `${f.code} - ${name}`;
+
+  const targetIdx = activeDeviceIdx;
+  const cur = devices[targetIdx];
+  const existing = (cur.fault || '').trim();
+  const escapedCode = f.code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const alreadyHas = new RegExp('(?:^|[、,\\n\\s])' + escapedCode + '(?:\\s*-|\\s|$)').test(existing);
+
+  let toastMsg = '';
+  if (alreadyHas) {
+    toastMsg = `設備 #${targetIdx + 1} 已包含代碼 ${code}`;
+  } else if (existing) {
+    devices[targetIdx].fault = existing.replace(/[、,]+$/, '') + '、' + faultText;
+    toastMsg = `⚡ 已累加至設備 #${targetIdx + 1}：代碼 ${code}`;
+  } else {
+    devices[targetIdx].fault = faultText;
+    toastMsg = `⚡ 已帶入設備 #${targetIdx + 1}：代碼 ${code}`;
+  }
+  renderDevices();
+
+  const noteEl = document.getElementById('lrNote');
+  if (!noteEl.value.trim()) {
+    const firstStep = (f.cSteps || [])[0] || '';
+    if (firstStep) noteEl.value = `初步確認：${firstStep}`;
+  }
+  onDraftInput();
+
+  if (window.innerWidth < 1060) scrollToLinePanel();
+  showToast(toastMsg);
+}
+
+function toggleQuickCheck(btn, text) {
+  btn.classList.toggle('checked');
+  const isChecked = btn.classList.contains('checked');
+  btn.textContent = (isChecked ? '☑ ' : '☐ ') + btn.textContent.replace(/^[☑☐]\s*/, '');
+  const noteEl = document.getElementById('lrNote');
+  let lines = noteEl.value ? noteEl.value.split('\n').filter(Boolean) : [];
+  const lineText = `✓ ${text}`;
+  if (isChecked) { if (!lines.includes(lineText)) lines.unshift(lineText); }
+  else { lines = lines.filter(l => l !== lineText); }
+  noteEl.value = lines.join('\n');
+  onDraftInput();
+}
+function onTimePresetChange() {
+  const preset = document.getElementById('lrTimePreset').value;
+  const customEl = document.getElementById('lrTimeCustom');
+  customEl.style.display = preset === 'custom' ? 'block' : 'none';
+  if (preset === 'custom') customEl.focus();
+  onDraftInput();
+}
+function updateModelPhotoTip() {
+  const tips = [];
+  const modelsJoined = devices.map(d => d.model).join(' ');
+  if (modelsJoined.includes('ST255') || modelsJoined.includes('ST510')) tips.push('儲能系統建議拍下 PCS 螢幕告警、BMS 指示燈號與櫃體銘牌（S/N）');
+  if (modelsJoined.includes('SH')) tips.push('混合型若有併接電池，建議同步拍下電池開關（MCB）與燈號');
+  const tipEl = document.getElementById('modelPhotoTip');
+  if (tips.length) {
+    tipEl.style.display = 'block';
+    tipEl.textContent = '📸 拍照提醒：' + tips.join('；') + '。';
+  } else {
+    tipEl.style.display = 'none';
+  }
+}
+function onDraftInput() {
+  try {
+    localStorage.setItem(LINE_DRAFT_KEY, JSON.stringify({
+      site: document.getElementById('lrSite').value,
+      contact: document.getElementById('lrContact').value,
+      timePreset: document.getElementById('lrTimePreset').value,
+      timeCustom: document.getElementById('lrTimeCustom').value,
+      weather: document.getElementById('lrWeather').value,
+      devices: devices,
+      activeDeviceIdx: activeDeviceIdx,
+      note: document.getElementById('lrNote').value
+    }));
+  } catch (e) {}
+  updateLinePreview();
+}
+function loadLineDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LINE_DRAFT_KEY) || 'null');
+    if (d) {
+      if (d.site) document.getElementById('lrSite').value = d.site;
+      if (d.contact) document.getElementById('lrContact').value = d.contact;
+      if (d.timePreset) document.getElementById('lrTimePreset').value = d.timePreset;
+      if (d.timeCustom) document.getElementById('lrTimeCustom').value = d.timeCustom;
+      if (d.timePreset === 'custom') document.getElementById('lrTimeCustom').style.display = 'block';
+      if (d.weather) document.getElementById('lrWeather').value = d.weather;
+      if (Array.isArray(d.devices) && d.devices.length) {
+        devices = d.devices;
+        activeDeviceIdx = Math.min(d.activeDeviceIdx || 0, devices.length - 1);
+      }
+      if (d.note) document.getElementById('lrNote').value = d.note;
+    }
+  } catch (e) {}
+  renderRecentSites();
+  renderDevices();
+}
+function saveRecentSite(siteName) {
+  const s = (siteName || '').trim();
+  if (!s || s === '（未填寫案場）') return;
+  try {
+    let list = JSON.parse(localStorage.getItem(RECENT_SITES_KEY) || '[]');
+    list = [s, ...list.filter(x => x !== s)].slice(0, 4);
+    localStorage.setItem(RECENT_SITES_KEY, JSON.stringify(list));
+    renderRecentSites();
+  } catch (e) {}
+}
+function renderRecentSites() {
+  const row = document.getElementById('recentSitesRow');
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_SITES_KEY) || '[]');
+    if (!list.length) { row.style.display = 'none'; return; }
+    row.style.display = 'flex';
+    row.innerHTML = list.map(s => `<span class="recent-site-chip" data-site="${escapeAttr(s)}" onclick="pickRecentSite(this.dataset.site)">🕒 ${escapeAttr(s)}</span>`).join('');
+  } catch (e) { row.style.display = 'none'; }
+}
+function pickRecentSite(siteName) {
+  document.getElementById('lrSite').value = siteName;
+  onDraftInput();
+}
+function clearLineDraft() {
+  document.getElementById('lrSite').value = '';
+  document.getElementById('lrTimePreset').value = 'now';
+  document.getElementById('lrTimeCustom').value = '';
+  document.getElementById('lrTimeCustom').style.display = 'none';
+  document.getElementById('lrWeather').selectedIndex = 0;
+  document.getElementById('lrNote').value = '';
+  devices = [{ model: MODEL_OPTIONS[0], modelCustom: '', sn: '', fault: '' }];
+  activeDeviceIdx = 0;
+  document.querySelectorAll('#quickChecks .qcheck-btn').forEach(btn => {
+    btn.classList.remove('checked');
+    btn.textContent = '☐ ' + btn.textContent.replace(/^[☑☐]\s*/, '');
+  });
+  renderDevices();
+  onDraftInput();
+  showToast('已清空現場回報表單（保留常用案場紀錄）');
+}
+function getFormattedTimeAndWeather() {
+  const preset = document.getElementById('lrTimePreset').value;
+  let timeStr = '';
+  if (preset === 'now') timeStr = new Date().toLocaleString('zh-TW', { hour12: false });
+  else if (preset === 'custom') timeStr = document.getElementById('lrTimeCustom').value.trim() || new Date().toLocaleString('zh-TW', { hour12: false });
+  else timeStr = preset;
+  return `${timeStr}｜${document.getElementById('lrWeather').value}`;
+}
+function updateLinePreview() {
+  const site = document.getElementById('lrSite').value.trim() || '（未填寫案場）';
+  const contact = document.getElementById('lrContact').value.trim() || '（未填寫）';
+  const timeWeather = getFormattedTimeAndWeather();
+  const note = document.getElementById('lrNote').value.trim();
+  const devLines = [];
+  if (devices.length === 1) {
+    const d = devices[0];
+    const m = d.model === '其他機型' ? (d.modelCustom.trim() || '其他陽光電源機型') : d.model;
+    devLines.push(`🔌 設備型號：${m}`);
+    devLines.push(`🔢 設備序號：${d.sn.trim() || '（待補拍銘牌）'}`);
+    devLines.push(`⚠️ 故障代碼：${d.fault.trim() || '（尚未填寫故障碼）'}`);
+  } else {
+    devLines.push(`📦 異常設備總數：共 ${devices.length} 台`);
+    devices.forEach((d, idx) => {
+      const m = d.model === '其他機型' ? (d.modelCustom.trim() || '其他陽光電源機型') : d.model;
+      devLines.push(`— 【設備 ${idx + 1}】${m}`);
+      devLines.push(`   序號：${d.sn.trim() || '（待補拍銘牌）'}`);
+      devLines.push(`   故障：${d.fault.trim() || '（尚未填寫故障碼）'}`);
+    });
+  }
+  const fullText = [
+    '【陽光電源 Sungrow 案場現場回報資訊】',
+    `📍 案場名稱：${site}`,
+    `🕒 發生環境：${timeWeather}`,
+    `👤 回報聯絡：${contact}`,
+    ...devLines,
+    note ? `📝 現場狀態與排查紀錄：\n${note}` : ''
+  ].filter(Boolean).join('\n');
+  document.getElementById('linePreviewText').textContent = fullText;
+  document.getElementById('lineCharCount').textContent = `${fullText.length} 字元`;
+  document.getElementById('lineCharTip').textContent = fullText.length > 800 ? '⚠️ 字數較長，傳送後若被截斷請直接貼上' : '✓ 適合直接傳送至 LINE';
+}
+function copyLineReport() {
+  saveRecentSite(document.getElementById('lrSite').value);
+  copyTextFallback(document.getElementById('linePreviewText').textContent, '✅ 已複製現場回報內容！');
+}
+function sendToLine() {
+  saveRecentSite(document.getElementById('lrSite').value);
+  const txt = document.getElementById('linePreviewText').textContent;
+  copyTextFallback(txt, txt.length > 800 ? '內容較長已複製！若開啟 LINE 被截斷請直接貼上' : '已複製並開啟 LINE 傳送視窗');
+  window.open('https://line.me/R/msg/text/?' + encodeURIComponent(txt), '_blank');
+}
+function scrollToLinePanel() { document.getElementById('linePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function copyFaultGuide(code) {
+  const f = FAULTS.find(x => x.code === code);
+  if (!f) return;
+  const txt = [`【陽光電源 Sungrow 故障查修指引（客戶排查版）】`, `故障代碼：${f.code} - ${f.cName}`, f.models ? `適用機型：${f.models}` : '', `原因說明：${f.cause}`, `查修步驟：`, ...(f.cSteps || []).map((s, i) => `${i + 1}. ${s}`)].filter(Boolean).join('\n');
+  copyTextFallback(txt, `已複製代碼 ${code} 查修指引`);
+}
+
+initFastLoad();
+loadLineDraft();
+updateLinePreview();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
