@@ -297,7 +297,7 @@
 
 <script>
 // 若已部署 Google Apps Script，請將 /exec?mode=public 網址填入此處，客戶端將背景自動同步雲端最新版
-const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxAfpRyqrPrlfC3H10dAZaTwQ92iRR5Y1qoknaeMWspciRSn48jm_1Hg3u5xi7cHQrquQ/exec';
+const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxAfpRyqrPrlfC3H10dAZaTwQ92iRR5Y1qoknaeMWspciRSn48jm_1Hg3u5xi7cHQrquQ/exec?mode=public';
 const CACHE_DB_KEY = 'sungrow_public_cache_v8';
 const LINE_DRAFT_KEY = 'sungrow_line_draft_v8';
 
@@ -362,7 +362,7 @@ async function backgroundSync() {
   const url = CLOUD_SYNC_URL || './faults_public.json';
   try {
     const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 5000);
+    const tid = setTimeout(() => ctrl.abort(), 15000);
     const resp = await fetch(url, { signal: ctrl.signal });
     clearTimeout(tid);
     if (!resp.ok) return;
