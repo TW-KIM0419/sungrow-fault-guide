@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sungrow-client-v8-1';
+const CACHE_NAME = 'sungrow-client-v8-5';
 const ASSETS = [
   './',
   './index.html',
