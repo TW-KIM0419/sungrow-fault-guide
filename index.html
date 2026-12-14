@@ -541,7 +541,7 @@ const MODEL_OPTIONS = [
   'ST510CS（工商儲能櫃）',
   '其他機型'
 ];
-let devices = [{ model: MODEL_OPTIONS[0], modelCustom: '', sn: '', fault: '' }];
+let devices = [{ model: '', modelCustom: '', sn: '', fault: '' }];
 let activeDeviceIdx = 0;
 
 function clearSearchInput() {
@@ -558,7 +558,7 @@ function renderDevices() {
   const container = document.getElementById('deviceListContainer');
   container.innerHTML = devices.map((dev, idx) => {
     const isActive = idx === activeDeviceIdx;
-    const optsHtml = MODEL_OPTIONS.map(opt => `<option value="${opt}" ${dev.model === opt ? 'selected' : ''}>${opt}</option>`).join('');
+    const optsHtml = `<option value="" disabled ${!dev.model ? 'selected' : ''}>— 請選擇設備型號（必選）—</option>` + MODEL_OPTIONS.map(opt => `<option value="${opt}" ${dev.model === opt ? 'selected' : ''}>${opt}</option>`).join('');
     const removeBtn = devices.length > 1
       ? `<button type="button" class="btn" style="min-height:26px; padding:2px 7px; font-size:11px; color:#DC2626;" onclick="event.stopPropagation(); removeDevice(${idx})">🗑️ 移除</button>`
       : '';
@@ -570,9 +570,9 @@ function renderDevices() {
         </div>
         <div class="form-grid-2">
           <div class="form-group" style="margin-bottom:6px;">
-            <label>設備型號</label>
-            <select class="form-control" onchange="updateDeviceField(${idx}, 'model', this.value)">${optsHtml}</select>
-            <input type="text" class="form-control" style="display:${dev.model === '其他機型' ? 'block' : 'none'}; margin-top:5px;" placeholder="請輸入具體型號" value="${escapeAttr(dev.modelCustom)}" oninput="updateDeviceField(${idx}, 'modelCustom', this.value)">
+            <label>設備型號 <span style="color:#DC2626;">*</span></label>
+            <select id="devModelSel_${idx}" class="form-control" style="${!dev.model ? 'color:#64748B;' : ''}" onchange="updateDeviceField(${idx}, 'model', this.value)">${optsHtml}</select>
+            <input id="devModelCustom_${idx}" type="text" class="form-control" style="display:${dev.model === '其他機型' ? 'block' : 'none'}; margin-top:5px;" placeholder="請輸入具體型號" value="${escapeAttr(dev.modelCustom)}" oninput="updateDeviceField(${idx}, 'modelCustom', this.value)">
           </div>
           <div class="form-group" style="margin-bottom:6px;">
             <label>設備序號（S/N）</label>
@@ -596,7 +596,7 @@ function setActiveDevice(idx) {
   renderDevices();
 }
 function addDevice() {
-  const prev = devices[devices.length - 1] || { model: MODEL_OPTIONS[0], modelCustom: '' };
+  const prev = devices[devices.length - 1] || { model: '', modelCustom: '' };
   devices.push({ model: prev.model, modelCustom: prev.modelCustom, sn: '', fault: '' });
   activeDeviceIdx = devices.length - 1;
   renderDevices();
@@ -747,7 +747,7 @@ function clearLineDraft() {
   document.getElementById('lrTimeCustom').style.display = 'none';
   document.getElementById('lrWeather').selectedIndex = 0;
   document.getElementById('lrNote').value = '';
-  devices = [{ model: MODEL_OPTIONS[0], modelCustom: '', sn: '', fault: '' }];
+  devices = [{ model: '', modelCustom: '', sn: '', fault: '' }];
   activeDeviceIdx = 0;
   document.querySelectorAll('#quickChecks .qcheck-btn').forEach(btn => {
     btn.classList.remove('checked');
@@ -773,14 +773,14 @@ function updateLinePreview() {
   const devLines = [];
   if (devices.length === 1) {
     const d = devices[0];
-    const m = d.model === '其他機型' ? (d.modelCustom.trim() || '其他陽光電源機型') : d.model;
+    const m = !d.model ? '（請選擇設備型號）' : (d.model === '其他機型' ? (d.modelCustom.trim() || '（請填寫具體機型）') : d.model);
     devLines.push(`🔌 設備型號：${m}`);
     devLines.push(`🔢 設備序號：${d.sn.trim() || '（待補拍銘牌）'}`);
     devLines.push(`⚠️ 故障代碼：${d.fault.trim() || '（尚未填寫故障碼）'}`);
   } else {
     devLines.push(`📦 異常設備總數：共 ${devices.length} 台`);
     devices.forEach((d, idx) => {
-      const m = d.model === '其他機型' ? (d.modelCustom.trim() || '其他陽光電源機型') : d.model;
+      const m = !d.model ? '（請選擇設備型號）' : (d.model === '其他機型' ? (d.modelCustom.trim() || '（請填寫具體機型）') : d.model);
       devLines.push(`— 【設備 ${idx + 1}】${m}`);
       devLines.push(`   序號：${d.sn.trim() || '（待補拍銘牌）'}`);
       devLines.push(`   故障：${d.fault.trim() || '（尚未填寫故障碼）'}`);
@@ -798,11 +798,41 @@ function updateLinePreview() {
   document.getElementById('lineCharCount').textContent = `${fullText.length} 字元`;
   document.getElementById('lineCharTip').textContent = fullText.length > 800 ? '⚠️ 字數較長，傳送後若被截斷請直接貼上' : '✓ 適合直接傳送至 LINE';
 }
+
+function validateDevicesBeforeSend() {
+  for (let i = 0; i < devices.length; i++) {
+    const d = devices[i];
+    if (!d.model) {
+      showToast(`⚠️ 請先選擇「設備 #${i + 1}」的設備型號！`);
+      const sel = document.getElementById(`devModelSel_${i}`);
+      if (sel) {
+        sel.style.borderColor = '#DC2626';
+        sel.focus();
+        setTimeout(() => { sel.style.borderColor = ''; }, 2500);
+      }
+      return false;
+    }
+    if (d.model === '其他機型' && !String(d.modelCustom || '').trim()) {
+      showToast(`⚠️ 請填寫「設備 #${i + 1}」的具體機型名稱！`);
+      const inp = document.getElementById(`devModelCustom_${i}`);
+      if (inp) {
+        inp.style.borderColor = '#DC2626';
+        inp.focus();
+        setTimeout(() => { inp.style.borderColor = ''; }, 2500);
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
 function copyLineReport() {
+  if (!validateDevicesBeforeSend()) return;
   saveRecentSite(document.getElementById('lrSite').value);
   copyTextFallback(document.getElementById('linePreviewText').textContent, '✅ 已複製現場回報內容！');
 }
 function sendToLine() {
+  if (!validateDevicesBeforeSend()) return;
   saveRecentSite(document.getElementById('lrSite').value);
   const txt = document.getElementById('linePreviewText').textContent;
   copyTextFallback(txt, txt.length > 800 ? '內容較長已複製！若開啟 LINE 被截斷請直接貼上' : '已複製並開啟 LINE 傳送視窗');
