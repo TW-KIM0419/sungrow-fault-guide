@@ -637,7 +637,7 @@ function renderDevices() {
   const container = document.getElementById('deviceListContainer');
   container.innerHTML = devices.map((dev, idx) => {
     const isActive = idx === activeDeviceIdx;
-    const optsHtml = `<option value="" disabled ${!dev.model ? 'selected' : ''}>— 請選擇設備型號（必選）—</option>` + MODEL_OPTIONS.map(opt => `<option value="${opt}" ${dev.model === opt ? 'selected' : ''}>${opt}</option>`).join('');
+    const optsHtml = `<option value="" ${!dev.model ? 'selected' : ''}>請選擇設備型號</option>` + MODEL_OPTIONS.map(opt => `<option value="${opt}" ${dev.model === opt ? 'selected' : ''}>${opt}</option>`).join('');
     const removeBtn = devices.length > 1
       ? `<button type="button" class="btn" style="min-height:26px; padding:2px 7px; font-size:11px; color:#DC2626;" onclick="event.stopPropagation(); removeDevice(${idx})">🗑️ 移除</button>`
       : '';
@@ -649,8 +649,9 @@ function renderDevices() {
         </div>
         <div class="form-grid-2">
           <div class="form-group" style="margin-bottom:6px;">
-            <label>設備型號 <span style="color:#DC2626;">*</span></label>
-            <select id="devModelSel_${idx}" class="form-control" style="${!dev.model ? 'color:#64748B;' : ''}" onchange="updateDeviceField(${idx}, 'model', this.value)">${optsHtml}</select>
+            <label for="devModelSel_${idx}">設備型號 <span style="color:#DC2626;">*</span></label>
+            <select id="devModelSel_${idx}" required autocomplete="off" class="form-control" style="${!dev.model ? 'color:#64748B;' : ''}" onchange="updateDeviceField(${idx}, 'model', this.value)">${optsHtml}</select>
+            ${!dev.model && dev.draftModel ? `<button type="button" class="btn" style="margin-top:5px;font-size:12px" onclick="event.stopPropagation(); updateDeviceField(${idx}, 'model', devices[${idx}].draftModel)">沿用草稿型號</button>` : ''}
             <input id="devModelCustom_${idx}" type="text" class="form-control" style="display:${dev.model === '其他機型' ? 'block' : 'none'}; margin-top:5px;" placeholder="請輸入具體型號" value="${escapeAttr(dev.modelCustom)}" oninput="updateDeviceField(${idx}, 'modelCustom', this.value)">
           </div>
           <div class="form-group" style="margin-bottom:6px;">
@@ -675,8 +676,7 @@ function setActiveDevice(idx) {
   renderDevices();
 }
 function addDevice() {
-  const prev = devices[devices.length - 1] || { model: '', modelCustom: '' };
-  devices.push({ model: prev.model, modelCustom: prev.modelCustom, sn: '', fault: '' });
+  devices.push({ model: '', modelCustom: '', sn: '', fault: '' });
   activeDeviceIdx = devices.length - 1;
   renderDevices();
   onDraftInput();
@@ -692,7 +692,10 @@ function removeDevice(idx) {
 function updateDeviceField(idx, field, val) {
   if (!devices[idx]) return;
   devices[idx][field] = val;
-  if (field === 'model') renderDevices();
+  if (field === 'model') {
+    devices[idx].draftModel = '';
+    renderDevices();
+  }
   onDraftInput();
 }
 function fillFaultToLine(code) {
@@ -787,7 +790,11 @@ function loadLineDraft() {
       if (d.timePreset === 'custom') document.getElementById('lrTimeCustom').style.display = 'block';
       if (d.weather) document.getElementById('lrWeather').value = d.weather;
       if (Array.isArray(d.devices) && d.devices.length) {
-        devices = d.devices;
+        // A saved model is a suggestion only. Require explicit confirmation per report.
+        devices = d.devices.map(row => ({
+          ...row, model: '', modelCustom: row.modelCustom || '',
+          draftModel: MODEL_OPTIONS.find(opt => opt === (row.model || row.draftModel)) || ''
+        }));
         activeDeviceIdx = Math.min(d.activeDeviceIdx || 0, devices.length - 1);
       }
       if (d.note) document.getElementById('lrNote').value = d.note;
@@ -881,7 +888,7 @@ function updateLinePreview() {
 function validateDevicesBeforeSend() {
   for (let i = 0; i < devices.length; i++) {
     const d = devices[i];
-    if (!d.model) {
+    if (!MODEL_OPTIONS.includes(d.model)) {
       showToast(`⚠️ 請先選擇「設備 #${i + 1}」的設備型號！`);
       const sel = document.getElementById(`devModelSel_${i}`);
       if (sel) {
