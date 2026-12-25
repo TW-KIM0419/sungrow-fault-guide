@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sungrow-client-v8-6';
+const CACHE_NAME = 'sungrow-client-v8-7';
 const ASSETS = [
   './',
   './index.html',
@@ -15,7 +15,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('sungrow-client-v') && k !== CACHE_NAME).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -24,10 +24,11 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== location.origin) return;
+  if (!url.href.startsWith(self.registration.scope) ||
+      !ASSETS.some(asset => new URL(asset, self.registration.scope).pathname === url.pathname)) return;
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    caches.match(event.request, {cacheName:CACHE_NAME}).then(cached => {
       const fetchPromise = fetch(event.request).then(response => {
         if (response && response.status === 200) {
           const clone = response.clone();
